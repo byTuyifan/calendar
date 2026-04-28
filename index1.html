@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>大小周日历 · 大周双休/小周单休 · 规则切换</title>
+    <!-- 引入 Vue 3 (本地文件) -->
+    <link rel="icon" href="/favicon.ico" />
+    <script src="./vue.global.js"></script>
+    <!-- 引入炫酷字体 -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', 'Segoe UI', system-ui, sans-serif;
+            background: #0a0a1a;
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            position: relative;
+        }
+
+        /* 粒子画布 */
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* 动态背景渐变 */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(120, 0, 255, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(0, 255, 255, 0.25) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(255, 0, 128, 0.25) 0%, transparent 50%),
+                radial-gradient(circle at 60% 60%, rgba(6, 255, 165, 0.2) 0%, transparent 50%),
+                radial-gradient(circle at 10% 80%, rgba(255, 190, 11, 0.2) 0%, transparent 50%);
+            animation: bgMove 15s ease-in-out infinite;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        @keyframes bgMove {
+            0% { transform: translate(0, 0) rotate(0deg) scale(1); }
+            25% { transform: translate(5%, 5%) rotate(90deg) scale(1.1); }
+            50% { transform: translate(-5%, 10%) rotate(180deg) scale(1); }
+            75% { transform: translate(10%, -5%) rotate(270deg) scale(1.1); }
+            100% { transform: translate(0, 0) rotate(360deg) scale(1); }
+        }
+
+        /* 全息网格背景 */
+        body::after {
+            content: '';
+            position: fixed;
+            top: -100%;
+            left: -100%;
+            width: 300%;
+            height: 300%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(rgba(131, 56, 236, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(131, 56, 236, 0.03) 1px, transparent 1px);
+            background-size: 100px 100px, 100px 100px, 50px 50px, 50px 50px;
+            animation: gridMove3D 30s linear infinite;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        @keyframes gridMove3D {
+            0% { 
+                transform: perspective(500px) rotateX(60deg) translateY(0) translateX(0);
+            }
+            100% { 
+                transform: perspective(500px) rotateX(60deg) translateY(100px) translateX(100px);
+            }
+        }
+
+        /* 浮动光球效果 */
+        .floating-orbs {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            animation: floatOrb 20s ease-in-out infinite;
+        }
+
+        .orb:nth-child(1) {
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(120, 0, 255, 0.6), transparent);
+            top: 10%;
+            left: 10%;
+            animation-duration: 20s;
+        }
+
+        .orb:nth-child(2) {
+            width: 350px;
+            height: 350px;
+            background: radial-gradient(circle, rgba(0, 255, 255, 0.6), transparent);
+            top: 60%;
+            right: 10%;
+            animation-duration: 25s;
+            animation-delay: -5s;
+        }
+
+        .orb:nth-child(3) {
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(255, 0, 128, 0.5), transparent);
+            bottom: 10%;
+            left: 30%;
+            animation-duration: 22s;
+            animation-delay: -10s;
+        }
+
+        .orb:nth-child(4) {
+            width: 450px;
+            height: 450px;
+            background: radial-gradient(circle, rgba(6, 255, 165, 0.5), transparent);
+            top: 30%;
+            right: 30%;
+            animation-duration: 28s;
+            animation-delay: -15s;
+        }
+
+        .orb:nth-child(5) {
+            width: 380px;
+            height: 380px;
+            background: radial-gradient(circle, rgba(255, 190, 11, 0.5), transparent);
+            bottom: 30%;
+            left: 60%;
+            animation-duration: 24s;
+            animation-delay: -8s;
+        }
+
+        @keyframes floatOrb {
+            0%, 100% {
+                transform: translate(0, 0) scale(1);
+            }
+            20% {
+                transform: translate(100px, -150px) scale(1.2);
+            }
+            40% {
+                transform: translate(-80px, 100px) scale(0.8);
+            }
+            60% {
+                transform: translate(150px, 80px) scale(1.1);
+            }
+            80% {
+                transform: translate(-100px, -100px) scale(0.9);
+            }
+        }
+
+        @keyframes bgPulse {
+            0%, 100% { opacity: 0.6; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.1); }
+        }
+
+        /* 日历卡片 - 玻璃态效果 */
+        .calendar-card {
+            max-width: 98vw;
+            max-height: 98vh;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 15, 35, 0.7);
+            backdrop-filter: blur(20px);
+            border-radius: 1.5rem;
+            box-shadow: 
+                0 0 60px rgba(120, 0, 255, 0.3),
+                0 0 120px rgba(0, 255, 255, 0.15),
+                inset 0 0 60px rgba(255, 255, 255, 0.05);
+            overflow: hidden;
+            border: 1px solid rgba(120, 0, 255, 0.3);
+            position: relative;
+            z-index: 1;
+            animation: cardEntrance 1s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+            opacity: 0;
+            transform: translateY(50px) scale(0.9);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 3D 悬浮效果 */
+        .calendar-card::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(
+                from 0deg,
+                transparent,
+                rgba(0, 255, 255, 0.1),
+                transparent 30%
+            );
+            animation: rotate 6s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes rotate {
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes cardEntrance {
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* 边框光效动画 */
+        .calendar-card::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, 
+                #ff006e, #8338ec, #3a86ff, #06ffa5, #ffbe0b, #ff006e);
+            background-size: 400% 400%;
+            border-radius: 2rem;
+            z-index: -1;
+            animation: borderGlow 6s linear infinite;
+            opacity: 0.6;
+        }
+
+        @keyframes borderGlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* 头部样式 */
+        .calendar-header {
+            background: linear-gradient(135deg, rgba(10, 10, 30, 0.9), rgba(20, 20, 50, 0.9));
+            padding: 0.8rem 1.5rem;
+            color: white;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.8rem;
+            border-bottom: 1px solid rgba(120, 0, 255, 0.3);
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .calendar-header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #8338ec, #3a86ff, #8338ec, transparent);
+            animation: lineGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes lineGlow {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        .title-section h2 {
+            margin: 0;
+            font-weight: 900;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'Orbitron', 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #00ffff, #8338ec, #ff006e, #06ffa5, #ffbe0b, #00ffff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: textShimmer 3s ease-in-out infinite;
+            background-size: 300% 300%;
+            position: relative;
+            filter: drop-shadow(0 0 20px rgba(0, 255, 255, 0.5));
+        }
+
+        /* 文字故障效果 */
+        .title-section h2::before,
+        .title-section h2::after {
+            content: '📆 大小周日历 · 大周双休 / 小周单休';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #00ffff, #8338ec, #ff006e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .title-section h2::before {
+            animation: glitch1 3s infinite;
+            clip-path: polygon(0 0, 100% 0, 100% 45%, 0 45%);
+        }
+
+        .title-section h2::after {
+            animation: glitch2 3s infinite;
+            clip-path: polygon(0 55%, 100% 55%, 100% 100%, 0 100%);
+        }
+
+        @keyframes glitch1 {
+            0%, 90%, 100% { transform: translate(0); }
+            92% { transform: translate(-3px, -2px); }
+            94% { transform: translate(3px, 2px); }
+            96% { transform: translate(-2px, 1px); }
+            98% { transform: translate(2px, -1px); }
+        }
+
+        @keyframes glitch2 {
+            0%, 90%, 100% { transform: translate(0); }
+            91% { transform: translate(3px, 2px); }
+            93% { transform: translate(-3px, -2px); }
+            95% { transform: translate(2px, -1px); }
+            97% { transform: translate(-2px, 1px); }
+        }
+
+        @keyframes textShimmer {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .title-section p {
+            margin: 0.2rem 0 0;
+            opacity: 0.8;
+            font-size: 0.75rem;
+            color: #b0b0d0;
+            mix-blend-mode: screen;
+            text-shadow: 0 0 5px rgba(176, 176, 208, 0.3);
+        }
+
+        /* 导航控制 */
+        .nav-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            background: rgba(255,255,255,0.05);
+            padding: 0.3rem 0.8rem;
+            border-radius: 60px;
+            border: 1px solid rgba(120, 0, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .nav-controls:hover {
+            background: rgba(255,255,255,0.08);
+            border-color: rgba(120, 0, 255, 0.5);
+            box-shadow: 0 0 20px rgba(120, 0, 255, 0.3);
+        }
+
+        .nav-btn {
+            background: rgba(120, 0, 255, 0.2);
+            border: 1px solid rgba(120, 0, 255, 0.4);
+            color: #00ffff;
+            font-size: 1.1rem;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: radial-gradient(circle, rgba(0, 255, 255, 0.6), transparent);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.5s, height 0.5s;
+        }
+
+        .nav-btn:hover::before {
+            width: 150%;
+            height: 150%;
+        }
+
+        .nav-btn:hover {
+            transform: scale(1.2) rotate(360deg);
+            box-shadow: 
+                0 0 20px rgba(0, 255, 255, 0.8),
+                0 0 40px rgba(0, 255, 255, 0.4);
+            border-color: #00ffff;
+        }
+
+        .month-year {
+            font-size: 1.1rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #0a0a1a, #1a1a3a);
+            padding: 0.3rem 1rem;
+            border-radius: 40px;
+            min-width: 130px;
+            text-align: center;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            font-family: 'Orbitron', 'Noto Sans SC', sans-serif;
+            color: #00ffff;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+
+        .today-btn {
+            background: linear-gradient(135deg, #8338ec, #3a86ff);
+            border: none;
+            color: white;
+            padding: 0.4rem 1rem;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(131, 56, 236, 0.4);
+        }
+
+        .today-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: left 0.5s;
+        }
+
+        .today-btn::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            background: linear-gradient(135deg, #00ffff, #8338ec, #ff006e, #00ffff);
+            background-size: 300% 300%;
+            border-radius: 30px;
+            z-index: -1;
+            animation: borderGlow 2s linear infinite;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .today-btn:hover::before {
+            left: 100%;
+        }
+
+        .today-btn:hover::after {
+            opacity: 1;
+        }
+
+        .today-btn:hover {
+            transform: scale(1.15) translateY(-2px);
+            box-shadow: 
+                0 10px 30px rgba(131, 56, 236, 0.6),
+                0 0 40px rgba(0, 255, 255, 0.4);
+        }
+
+        /* 规则切换区 */
+        .rule-desc {
+            font-size: 0.75rem;
+            color: #b0b0d0;
+            background: rgba(120, 0, 255, 0.1);
+            padding: 0.25rem 0.8rem;
+            border-radius: 20px;
+            min-height: 1.5rem;
+            display: flex;
+            align-items: center;
+            transition: all 0.3s ease;
+            flex: 1;
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            border: 1px solid rgba(120, 0, 255, 0.2);
+            mix-blend-mode: screen;
+            text-shadow: 0 0 5px rgba(176, 176, 208, 0.3);
+        }
+
+        .rule-switch {
+            background: rgba(15, 15, 35, 0.5);
+            padding: 0.6rem 1.5rem;
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 0.8rem;
+            align-items: center;
+            border-bottom: 1px solid rgba(120, 0, 255, 0.2);
+            min-height: 50px;
+            width: 100%;
+            flex-shrink: 0;
+            min-width: 100%;
+        }
+
+        .rule-label {
+            font-weight: 600;
+            color: #00ffff;
+            font-size: 0.8rem;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+        }
+
+        .rule-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .rule-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1.5px solid rgba(120, 0, 255, 0.3);
+            padding: 0.4rem 1rem;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            color: #b0b0d0;
+            position: relative;
+            overflow: hidden;
+            mix-blend-mode: screen;
+            text-shadow: 0 0 5px rgba(176, 176, 208, 0.3);
+        }
+
+        .rule-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(120, 0, 255, 0.3);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.4s, height 0.4s;
+        }
+
+        .rule-btn:hover::before {
+            width: 200%;
+            height: 200%;
+        }
+
+        .rule-btn.active {
+            background: linear-gradient(135deg, #8338ec, #3a86ff);
+            border-color: #00ffff;
+            color: white;
+            box-shadow: 0 0 20px rgba(131, 56, 236, 0.5);
+            transform: scale(1.05);
+        }
+
+        .rule-btn:hover {
+            transform: scale(1.1);
+            border-color: #00ffff;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
+        }
+
+        /* 日历表格区 */
+        .calendar-wrapper {
+            padding: 0.8rem;
+            overflow: hidden;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .calendar-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            min-width: 680px;
+        }
+
+        .calendar-table th {
+            text-align: center;
+            padding: 8px 4px;
+            font-weight: 700;
+            color: #00ffff;
+            background: rgba(10, 10, 30, 0.8);
+            font-size: 0.85rem;
+            border-bottom: 2px solid rgba(120, 0, 255, 0.3);
+            font-family: 'Orbitron', 'Noto Sans SC', sans-serif;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+        }
+
+        .calendar-table td {
+            border: 1px solid rgba(120, 0, 255, 0.15);
+            text-align: center;
+            vertical-align: top;
+            padding: 4px 2px;
+            width: 140px;
+            background: rgba(15, 15, 35, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .calendar-table td:hover {
+            background: rgba(120, 0, 255, 0.15);
+            transform: scale(1.03);
+            box-shadow: 
+                0 0 20px rgba(120, 0, 255, 0.3),
+                inset 0 0 20px rgba(0, 255, 255, 0.1);
+        }
+
+        /* 周类型列 */
+        .week-type-col {
+            background: rgba(120, 0, 255, 0.1) !important;
+            width: 110px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-align: center;
+            vertical-align: middle;
+            border-left: 3px solid #8338ec;
+        }
+
+        .big-week {
+            background: rgba(0, 255, 165, 0.15) !important;
+            color: #06ffa5;
+            border-left-color: #06ffa5 !important;
+        }
+
+        .small-week {
+            background: rgba(255, 0, 110, 0.15) !important;
+            color: #ff006e;
+            border-left-color: #ff006e !important;
+        }
+
+        .week-label {
+            display: inline-block;
+            padding: 6px 8px;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 0.8rem;
+            width: 100%;
+            text-align: center;
+        }
+
+        /* 日期单元格 */
+        .day-cell {
+            min-height: 60px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 4px 0;
+            position: relative;
+        }
+
+        .day-number {
+            font-size: 1rem;
+            font-weight: 500;
+            width: 30px;
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            margin-bottom: 3px;
+            position: relative;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .current-month .day-number {
+            color: #e0e0ff;
+            font-weight: 600;
+        }
+
+        .other-month .day-number {
+            color: #8080a0;
+            font-weight: 400;
+            mix-blend-mode: screen;
+            text-shadow: 0 0 8px rgba(128, 128, 160, 0.5);
+        }
+
+        .weekend .day-number {
+            color: #ff006e;
+            text-shadow: 0 0 10px rgba(255, 0, 110, 0.5);
+        }
+
+        .today .day-number {
+            background: linear-gradient(135deg, #8338ec, #3a86ff);
+            color: white !important;
+            box-shadow: 
+                0 0 0 3px rgba(15, 15, 35, 0.8),
+                0 0 0 5px #00ffff,
+                0 0 30px rgba(0, 255, 255, 0.6),
+                0 0 60px rgba(0, 255, 255, 0.3);
+            animation: todayPulse 1.5s ease-in-out infinite;
+            position: relative;
+        }
+
+        /* 今日光环效果 */
+        .today .day-number::before {
+            content: '';
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            background: conic-gradient(
+                from 0deg,
+                transparent,
+                rgba(0, 255, 255, 0.6),
+                transparent 30%
+            );
+            animation: rotate 2s linear infinite;
+        }
+
+        .today .day-number::after {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #8338ec, #3a86ff);
+            z-index: -1;
+        }
+
+        @keyframes todayPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .today-badge {
+            position: absolute;
+            top: -8px;
+            right: -12px;
+            background: linear-gradient(135deg, #ff006e, #ffbe0b);
+            color: white;
+            font-size: 0.6rem;
+            font-weight: bold;
+            padding: 3px 6px;
+            border-radius: 20px;
+            line-height: 1;
+            box-shadow: 
+                0 0 15px rgba(255, 0, 110, 0.8),
+                0 0 30px rgba(255, 190, 11, 0.4);
+            pointer-events: none;
+            animation: badgeBounce 1s ease-in-out infinite;
+            z-index: 10;
+        }
+
+        @keyframes badgeBounce {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            25% { transform: scale(1.3) rotate(15deg); }
+            50% { transform: scale(1.1) rotate(-10deg); }
+            75% { transform: scale(1.2) rotate(5deg); }
+        }
+
+        .week-info {
+            font-size: 0.65rem;
+            background: rgba(10, 10, 30, 0.6);
+            border-radius: 20px;
+            padding: 2px 6px;
+            margin-top: 3px;
+            color: #b0b0d0;
+            border: 1px solid rgba(120, 0, 255, 0.2);
+            mix-blend-mode: screen;
+            text-shadow: 0 0 5px rgba(176, 176, 208, 0.3);
+        }
+        
+        /* 节假日徽章样式 */
+        .holiday-badge {
+            font-size: 0.6rem;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 12px;
+            margin-top: 3px;
+            text-align: center;
+            animation: holidayGlow 2s ease-in-out infinite;
+            box-shadow: 0 0 10px rgba(255, 190, 11, 0.4);
+        }
+        
+        /* 法定节假日 */
+        .holiday-badge.holiday {
+            background: linear-gradient(135deg, #ff006e, #ffbe0b);
+            color: white;
+            border: 1px solid rgba(255, 0, 110, 0.5);
+        }
+        
+        /* 调休上班日 */
+        .holiday-badge.workday {
+            background: linear-gradient(135deg, #8338ec, #3a86ff);
+            color: white;
+            border: 1px solid rgba(131, 56, 236, 0.5);
+        }
+        
+        /* 其他节日 */
+        .holiday-badge.festival {
+            background: linear-gradient(135deg, #06ffa5, #00ffff);
+            color: #0a0a1a;
+            border: 1px solid rgba(6, 255, 165, 0.5);
+        }
+        
+        @keyframes holidayGlow {
+            0%, 100% { 
+                box-shadow: 0 0 10px rgba(255, 190, 11, 0.4);
+                transform: scale(1);
+            }
+            50% { 
+                box-shadow: 0 0 20px rgba(255, 190, 11, 0.8);
+                transform: scale(1.05);
+            }
+        }
+        
+        /* 节假日单元格背景 */
+        .day-cell.is-holiday {
+            background: rgba(255, 0, 110, 0.08) !important;
+        }
+        
+        .day-cell.is-workday {
+            background: rgba(131, 56, 236, 0.08) !important;
+        }
+        
+        .day-cell.is-festival {
+            background: rgba(6, 255, 165, 0.08) !important;
+        }
+
+        @media (max-width: 700px) {
+            .week-type-col {
+                width: 80px;
+            }
+            .day-cell {
+                min-height: 70px;
+            }
+        }
+
+        /* 页脚 */
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            padding: 0.6rem;
+            color: #b0b0d0;
+            border-top: 1px solid rgba(120, 0, 255, 0.2);
+            background: rgba(10, 10, 30, 0.5);
+            flex-shrink: 0;
+            mix-blend-mode: screen;
+            text-shadow: 0 0 5px rgba(176, 176, 208, 0.3);
+        }
+
+        @media (min-width: 701px) {
+            .calendar-wrapper {
+                overflow-x: hidden;
+            }
+        }
+
+        /* 加载动画 */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a0a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            animation: fadeOut 0.5s ease-in-out 1.5s forwards;
+        }
+
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 3px solid rgba(120, 0, 255, 0.2);
+            border-top: 3px solid #00ffff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+                visibility: hidden;
+            }
+        }
+    </style>
+</head>
+<body>
+<!-- 浮动光球 -->
+<div class="floating-orbs">
+    <div class="orb"></div>
+    <div class="orb"></div>
+    <div class="orb"></div>
+    <div class="orb"></div>
+    <div class="orb"></div>
+</div>
+
+<!-- 粒子特效画布 -->
+<canvas id="particles-canvas"></canvas>
+
+<!-- 加载动画 -->
+<div class="loading-overlay">
+    <div class="loading-spinner"></div>
+</div>
+
+<div id="app">
+    <div class="calendar-card">
+        <div class="calendar-header">
+            <div class="title-section">
+                <h2>📆 大小周日历 · 大周双休 / 小周单休</h2>
+                <p>规则自由切换 | 今日高亮 | 第17周为大周双休 ✅</p>
+            </div>
+            <div class="nav-controls">
+                <button class="nav-btn" @click="prevMonth">◀</button>
+                <span class="month-year">{{ currentYear }}年 {{ monthNames[currentMonth] }}</span>
+                <button class="nav-btn" @click="nextMonth">▶</button>
+                <button class="today-btn" @click="goToToday">📍 今天</button>
+            </div>
+        </div>
+
+        <div class="rule-switch">
+            <span class="rule-label">⚙️ 大小周规则：</span>
+            <div class="rule-buttons">
+                <button 
+                    :class="['rule-btn', { active: currentRule === 'weekParity' }]"
+                    @click="setRule('weekParity')"
+                >
+                    📆 按周数奇偶
+                </button>
+                <button 
+                    :class="['rule-btn', { active: currentRule === 'saturdayParity' }]"
+                    @click="setRule('saturdayParity')"
+                >
+                    📅 按周六日期奇偶
+                </button>
+            </div>
+            <div class="rule-desc" v-html="ruleDescription"></div>
+        </div>
+
+        <div class="calendar-wrapper">
+            <table class="calendar-table">
+                <thead>
+                    <tr>
+                        <th class="week-type-col">周类型 / 休息</th>
+                        <th>周一</th><th>周二</th><th>周三</th><th>周四</th><th>周五</th><th>周六</th><th>周日</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="(week, wIdx) in calendarWeeks" :key="wIdx">
+                        <td 
+                            :class="['week-type-col', week.weekType === '大周' ? 'big-week' : 'small-week']"
+                            style="vertical-align: middle;"
+                        >
+                            <div class="week-label">{{ week.weekDisplay }}</div>
+                            <div style="font-size: 0.7rem; font-weight: 600; margin-top: 5px; background: rgba(0,0,0,0.05); border-radius: 20px; padding: 2px;">
+                                {{ week.restDisplay }}
+                            </div>
+                            <div style="font-size: 0.6rem; margin-top: 4px; opacity:0.7;">
+                                第{{ week.isoWeekNum }}周
+                            </div>
+                        </td>
+                        <td v-for="(day, dIdx) in week.days" :key="dIdx">
+                            <div 
+                                :class="[
+                                    'day-cell',
+                                    !day.isCurrentMonth && 'other-month',
+                                    day.isWeekend && day.isCurrentMonth && 'weekend',
+                                    day.holiday && day.holiday.type === 'holiday' && 'is-holiday',
+                                    day.holiday && day.holiday.type === 'workday' && 'is-workday',
+                                    day.holiday && day.holiday.type === 'festival' && 'is-festival'
+                                ]"
+                            >
+                                <span 
+                                    :class="[
+                                        'day-number',
+                                        day.isToday && day.isCurrentMonth && 'today'
+                                    ]"
+                                >
+                                    {{ day.date }}
+                                    <span v-if="day.isToday && day.isCurrentMonth" class="today-badge">今</span>
+                                </span>
+                                <div class="week-info">{{ day.weekdayName }}</div>
+                                <div v-if="day.holiday" class="holiday-badge" :class="day.holiday.type">
+                                    {{ day.holiday.name }}
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <footer>
+            💡 <strong>大周双休（周六+周日全休）· 小周单休（仅周日休）</strong><br>
+            🔄 切换规则时，周类型与休息模式自动同步。<br>
+            <!-- ✅ 2026年第17周（4月20日周一）按奇偶规则为奇数周 → 大周双休；9月27日（第39周奇数）同样为大周双休。<br> -->
+            📅 按周六奇偶规则：周六日期偶数 → 大周双休，奇数 → 小周单休。
+        </footer>
+    </div>
+</div>
+
+<script>
+    const { createApp, ref, computed } = Vue;
+
+    createApp({
+        setup() {
+            // 响应式状态
+            const currentYear = ref(2026);
+            const currentMonth = ref(3); // 4月 (0-index)
+            const currentRule = ref('weekParity');
+            
+            const monthNames = [
+                '1月', '2月', '3月', '4月', '5月', '6月', 
+                '7月', '8月', '9月', '10月', '11月', '12月'
+            ];
+
+            const weekdayNames = ['一', '二', '三', '四', '五', '六', '日'];
+            
+            // 2026年中国法定节假日数据（根据国务院办公厅通知）
+            const holidays2026 = {
+                // 元旦：1月1日（周四）至3日（周六）放假调休，共3天。1月4日（周日）上班。
+                '2026-01-01': { name: '元旦', type: 'holiday' },
+                '2026-01-02': { name: '元旦', type: 'holiday' },
+                '2026-01-03': { name: '元旦', type: 'holiday' },
+                '2026-01-04': { name: '班', type: 'workday' },
+                
+                // 春节：2月15日（农历腊月二十八、周日）至23日（农历正月初七、周一）放假调休，共9天。2月14日（周六）、2月28日（周六）上班。
+                '2026-02-15': { name: '春节', type: 'holiday' },
+                '2026-02-16': { name: '春节', type: 'holiday' },
+                '2026-02-17': { name: '春节', type: 'holiday' },
+                '2026-02-18': { name: '春节', type: 'holiday' },
+                '2026-02-19': { name: '春节', type: 'holiday' },
+                '2026-02-20': { name: '春节', type: 'holiday' },
+                '2026-02-21': { name: '春节', type: 'holiday' },
+                '2026-02-22': { name: '春节', type: 'holiday' },
+                '2026-02-23': { name: '春节', type: 'holiday' },
+                '2026-02-14': { name: '班', type: 'workday' },
+                '2026-02-28': { name: '班', type: 'workday' },
+                
+                // 清明节：4月4日（周六）至6日（周一）放假，共3天。
+                '2026-04-04': { name: '清明', type: 'holiday' },
+                '2026-04-05': { name: '清明', type: 'holiday' },
+                '2026-04-06': { name: '清明', type: 'holiday' },
+                
+                // 劳动节：5月1日（周五）至5日（周二）放假调休，共5天。5月9日（周六）上班。
+                '2026-05-01': { name: '劳动节', type: 'holiday' },
+                '2026-05-02': { name: '劳动节', type: 'holiday' },
+                '2026-05-03': { name: '劳动节', type: 'holiday' },
+                '2026-05-04': { name: '劳动节', type: 'holiday' },
+                '2026-05-05': { name: '劳动节', type: 'holiday' },
+                '2026-05-09': { name: '班', type: 'workday' },
+                
+                // 端午节：6月19日（周五）至21日（周日）放假，共3天。
+                '2026-06-19': { name: '端午', type: 'holiday' },
+                '2026-06-20': { name: '端午', type: 'holiday' },
+                '2026-06-21': { name: '端午', type: 'holiday' },
+                
+                // 中秋节：9月25日（周五）至27日（周日）放假，共3天。
+                '2026-09-25': { name: '中秋', type: 'holiday' },
+                '2026-09-26': { name: '中秋', type: 'holiday' },
+                '2026-09-27': { name: '中秋', type: 'holiday' },
+                
+                // 国庆节：10月1日（周四）至7日（周三）放假调休，共7天。9月20日（周日）、10月10日（周六）上班。
+                '2026-10-01': { name: '国庆', type: 'holiday' },
+                '2026-10-02': { name: '国庆', type: 'holiday' },
+                '2026-10-03': { name: '国庆', type: 'holiday' },
+                '2026-10-04': { name: '国庆', type: 'holiday' },
+                '2026-10-05': { name: '国庆', type: 'holiday' },
+                '2026-10-06': { name: '国庆', type: 'holiday' },
+                '2026-10-07': { name: '国庆', type: 'holiday' },
+                '2026-09-20': { name: '班', type: 'workday' },
+                '2026-10-10': { name: '班', type: 'workday' },
+            };
+            
+            // 其他节日（非法定假日，仅显示）
+            const festivals2026 = {
+                // 情人节
+                '2026-02-14': { name: '情人节', type: 'festival' },
+                // 妇女节
+                '2026-03-08': { name: '妇女节', type: 'festival' },
+                // 青年节
+                '2026-05-04': { name: '青年节', type: 'festival' },
+                // 儿童节
+                '2026-06-01': { name: '儿童节', type: 'festival' },
+                // 建党节
+                '2026-07-01': { name: '建党节', type: 'festival' },
+                // 教师节
+                '2026-09-10': { name: '教师节', type: 'festival' },
+                // 圣诞节
+                '2026-12-25': { name: '圣诞节', type: 'festival' },
+                // 重阳节等传统节日（农历）
+            };
+
+            // 获取 ISO 周数
+            function getISOWeekNumber(date) {
+                const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+                d.setUTCDate(d.getUTCDate() + 3 - (d.getUTCDay() + 6) % 7);
+                const year = d.getUTCFullYear();
+                const firstThursday = new Date(Date.UTC(year, 0, 4));
+                const weekNum = 1 + Math.round(((d - firstThursday) / 86400000 - 3 + (firstThursday.getUTCDay() + 6) % 7) / 7);
+                return weekNum;
+            }
+
+            // 获取周六日期
+            function getSaturdayOfWeek(mondayDate) {
+                const sat = new Date(mondayDate);
+                sat.setDate(mondayDate.getDate() + 5);
+                return sat;
+            }
+
+            // 根据规则判断周类型
+            function getWeekTypeByRule(saturdayDate, rule) {
+                if (rule === 'weekParity') {
+                    const weekNum = getISOWeekNumber(saturdayDate);
+                    return (weekNum % 2 === 1) ? "大周" : "小周";
+                } else if (rule === 'saturdayParity') {
+                    const dayOfMonth = saturdayDate.getDate();
+                    return (dayOfMonth % 2 === 0) ? "大周" : "小周";
+                }
+                return "大周";
+            }
+
+            // 获取休息类型
+            function getRestType(weekType) {
+                if (weekType === '大周') return { text: '双休', icon: '🟢' };
+                return { text: '单休', icon: '🟠' };
+            }
+            
+            // 获取节假日信息
+            function getHolidayInfo(dateObj) {
+                const year = dateObj.getFullYear();
+                const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+                const day = String(dateObj.getDate()).padStart(2, '0');
+                const dateKey = `${year}-${month}-${day}`;
+                
+                // 先检查法定节假日
+                if (holidays2026[dateKey]) {
+                    return holidays2026[dateKey];
+                }
+                
+                // 再检查其他节日
+                if (festivals2026[dateKey]) {
+                    return festivals2026[dateKey];
+                }
+                
+                return null;
+            }
+
+            // 计算日历数据
+            const calendarWeeks = computed(() => {
+                const year = currentYear.value;
+                const month = currentMonth.value;
+                const rule = currentRule.value;
+
+                const firstDayOfMonth = new Date(year, month, 1);
+                let startWeekday = firstDayOfMonth.getDay();
+                let mondayIndex = (startWeekday === 0) ? 6 : startWeekday - 1;
+                
+                const startDate = new Date(year, month, 1);
+                startDate.setDate(1 - mondayIndex);
+                
+                const weeks = [];
+                let currentDate = new Date(startDate);
+                
+                const today = new Date();
+                const todayYear = today.getFullYear();
+                const todayMonth = today.getMonth();
+                const todayDate = today.getDate();
+
+                for (let i = 0; i < 6; i++) {
+                    const weekDays = [];
+                    for (let j = 0; j < 7; j++) {
+                        const dateObj = new Date(currentDate);
+                        const cellYear = dateObj.getFullYear();
+                        const cellMonth = dateObj.getMonth();
+                        const cellDate = dateObj.getDate();
+                        
+                        const isCurrentMonth = (cellYear === year && cellMonth === month);
+                        const isToday = (cellYear === todayYear && cellMonth === todayMonth && cellDate === todayDate);
+                        const isWeekend = (j === 5 || j === 6);
+                        
+                        // 获取节假日信息
+                        const holidayInfo = getHolidayInfo(dateObj);
+
+                        weekDays.push({
+                            date: cellDate,
+                            isCurrentMonth,
+                            isToday,
+                            isWeekend,
+                            weekdayName: weekdayNames[j],
+                            dateObj: dateObj,
+                            holiday: holidayInfo
+                        });
+                        
+                        currentDate.setDate(currentDate.getDate() + 1);
+                    }
+                    weeks.push(weekDays);
+                }
+
+                // 为每一周添加周类型信息
+                return weeks.map((week, wIdx) => {
+                    const mondayOfWeek = week[0].dateObj;
+                    const saturdayOfWeek = getSaturdayOfWeek(mondayOfWeek);
+                    const weekType = getWeekTypeByRule(saturdayOfWeek, rule);
+                    const restInfo = getRestType(weekType);
+                    const isoWeekNum = getISOWeekNumber(mondayOfWeek);
+
+                    return {
+                        days: week,
+                        weekType,
+                        weekDisplay: weekType === '大周' ? '🔆 大周' : '🌙 小周',
+                        restDisplay: `${restInfo.icon} ${restInfo.text}`,
+                        isoWeekNum
+                    };
+                });
+            });
+
+            // 规则描述
+            const ruleDescription = computed(() => {
+                if (currentRule.value === 'weekParity') {
+                    return '📌 当前规则：按周数奇偶 → 奇数周为<b>大周(双休)</b> · 偶数周为<b>小周(单休)</b> &nbsp;|&nbsp; 第17周(奇数) → 大周双休 ✅';
+                } else {
+                    return '📌 当前规则：按周六日期奇偶 → 周六日期<b>偶数</b>为<b>大周(双休)</b> · <b>奇数</b>为<b>小周(单休)</b>';
+                }
+            });
+
+            // 方法
+            function prevMonth() {
+                if (currentMonth.value === 0) {
+                    currentMonth.value = 11;
+                    currentYear.value--;
+                } else {
+                    currentMonth.value--;
+                }
+            }
+
+            function nextMonth() {
+                if (currentMonth.value === 11) {
+                    currentMonth.value = 0;
+                    currentYear.value++;
+                } else {
+                    currentMonth.value++;
+                }
+            }
+
+            function goToToday() {
+                const today = new Date();
+                currentYear.value = today.getFullYear();
+                currentMonth.value = today.getMonth();
+            }
+
+            function setRule(rule) {
+                if (rule === 'weekParity' || rule === 'saturdayParity') {
+                    currentRule.value = rule;
+                }
+            }
+
+            return {
+                currentYear,
+                currentMonth,
+                currentRule,
+                monthNames,
+                calendarWeeks,
+                ruleDescription,
+                prevMonth,
+                nextMonth,
+                goToToday,
+                setRule
+            };
+        }
+    }).mount('#app');
+
+    // console.log("✅ Vue 3 日历已加载 | 第17周(4月20日) 显示为大周双休 | 切换规则功能正常");
+
+    // ===== 粒子特效系统 =====
+    (function() {
+        const canvas = document.getElementById('particles-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height;
+        let particles = [];
+        let mouse = { x: null, y: null, radius: 150 };
+        let ripples = [];
+
+        // 设置画布大小
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        // 鼠标追踪
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.x;
+            mouse.y = e.y;
+        });
+
+        window.addEventListener('mouseout', () => {
+            mouse.x = null;
+            mouse.y = null;
+        });
+
+        // 点击波纹效果
+        window.addEventListener('click', (e) => {
+            ripples.push({
+                x: e.x,
+                y: e.y,
+                radius: 0,
+                maxRadius: 200,
+                opacity: 1
+            });
+        });
+
+        // 粒子类
+        class Particle {
+            constructor(x, y, isExplosion = false) {
+                this.x = x || Math.random() * width;
+                this.y = y || Math.random() * height;
+                this.vx = isExplosion ? (Math.random() - 0.5) * 10 : (Math.random() - 0.5) * 2;
+                this.vy = isExplosion ? (Math.random() - 0.5) * 10 : (Math.random() - 0.5) * 2;
+                this.size = isExplosion ? Math.random() * 4 + 2 : Math.random() * 3 + 1;
+                this.baseX = this.x;
+                this.baseY = this.y;
+                this.density = (Math.random() * 30) + 1;
+                // 霓虹颜色
+                const colors = ['#00ffff', '#8338ec', '#ff006e', '#06ffa5', '#ffbe0b', '#3a86ff'];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.alpha = isExplosion ? 1 : Math.random() * 0.5 + 0.3;
+                this.isExplosion = isExplosion;
+                this.life = isExplosion ? 100 : Infinity;
+                this.angle = Math.random() * Math.PI * 2;
+                this.spin = (Math.random() - 0.5) * 0.1;
+                // 添加波动参数让粒子持续动态运动
+                this.wobble = Math.random() * Math.PI * 2;
+                this.wobbleSpeed = Math.random() * 0.02 + 0.01;
+                this.wobbleRadius = Math.random() * 2 + 1;
+            }
+
+            update() {
+                // 边界检测 - 循环出现
+                if (this.x < 0) this.x = width;
+                if (this.x > width) this.x = 0;
+                if (this.y < 0) this.y = height;
+                if (this.y > height) this.y = 0;
+
+                // 添加波动效果让粒子持续运动
+                this.wobble += this.wobbleSpeed;
+                const wobbleX = Math.sin(this.wobble) * this.wobbleRadius;
+                const wobbleY = Math.cos(this.wobble) * this.wobbleRadius;
+
+                // 鼠标交互 - 粒子避开鼠标（仅对非爆炸粒子）
+                if (mouse.x != null && !this.isExplosion) {
+                    let dx = mouse.x - this.x;
+                    let dy = mouse.y - this.y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < mouse.radius) {
+                        const forceDirectionX = dx / distance;
+                        const forceDirectionY = dy / distance;
+                        const force = (mouse.radius - distance) / mouse.radius;
+                        const directionX = forceDirectionX * force * this.density * 0.6;
+                        const directionY = forceDirectionY * force * this.density * 0.6;
+                        
+                        this.x -= directionX;
+                        this.y -= directionY;
+                    }
+                }
+
+                this.x += this.vx + wobbleX * 0.3;
+                this.y += this.vy + wobbleY * 0.3;
+                this.angle += this.spin;
+                
+                // 爆炸粒子减速
+                if (this.isExplosion) {
+                    this.vx *= 0.96;
+                    this.vy *= 0.96;
+                    this.life--;
+                    this.alpha = this.life / 100;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                ctx.beginPath();
+                
+                // 绘制星形粒子
+                if (this.size > 2) {
+                    const spikes = 5;
+                    const outerRadius = this.size;
+                    const innerRadius = this.size / 2;
+                    
+                    for (let i = 0; i < spikes * 2; i++) {
+                        const radius = i % 2 === 0 ? outerRadius : innerRadius;
+                        const angle = (Math.PI / spikes) * i;
+                        const x = Math.cos(angle) * radius;
+                        const y = Math.sin(angle) * radius;
+                        if (i === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.closePath();
+                } else {
+                    ctx.arc(0, 0, this.size, 0, Math.PI * 2);
+                }
+                
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.alpha;
+                ctx.fill();
+                
+                // 发光效果
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+                
+                ctx.restore();
+            }
+        }
+
+        // 初始化粒子
+        function init() {
+            particles = [];
+            const numberOfParticles = Math.min(150, (width * height) / 8000);
+            
+            for (let i = 0; i < numberOfParticles; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        // 连线效果
+        function connect() {
+            let opacityValue = 1;
+            for (let a = 0; a < particles.length; a++) {
+                for (let b = a; b < particles.length; b++) {
+                    let distance = ((particles[a].x - particles[b].x) * (particles[a].x - particles[b].x))
+                                 + ((particles[a].y - particles[b].y) * (particles[a].y - particles[b].y));
+                    
+                    if (distance < (width / 7) * (height / 7)) {
+                        opacityValue = 1 - (distance / 20000);
+                        
+                        // 创建渐变连线
+                        const gradient = ctx.createLinearGradient(
+                            particles[a].x, particles[a].y,
+                            particles[b].x, particles[b].y
+                        );
+                        gradient.addColorStop(0, particles[a].color);
+                        gradient.addColorStop(1, particles[b].color);
+                        
+                        ctx.strokeStyle = gradient;
+                        ctx.globalAlpha = opacityValue * 0.3;
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[a].x, particles[a].y);
+                        ctx.lineTo(particles[b].x, particles[b].y);
+                        ctx.stroke();
+                        ctx.globalAlpha = 1;
+                    }
+                }
+            }
+        }
+
+        // 绘制波纹
+        function drawRipples() {
+            for (let i = ripples.length - 1; i >= 0; i--) {
+                const ripple = ripples[i];
+                
+                ctx.beginPath();
+                ctx.arc(ripple.x, ripple.y, ripple.radius, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(0, 255, 255, ${ripple.opacity})`;
+                ctx.lineWidth = 3;
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = '#00ffff';
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+                
+                ripple.radius += 5;
+                ripple.opacity -= 0.02;
+                
+                if (ripple.opacity <= 0 || ripple.radius >= ripple.maxRadius) {
+                    ripples.splice(i, 1);
+                }
+            }
+        }
+
+        // 动画循环
+        function animate() {
+            requestAnimationFrame(animate);
+            ctx.clearRect(0, 0, width, height);
+            
+            // 更新和绘制粒子
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw();
+                
+                // 移除死亡的爆炸粒子
+                if (particles[i].isExplosion && particles[i].life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+            
+            connect();
+            drawRipples();
+        }
+
+        init();
+        animate();
+
+        // 点击产生粒子爆发效果 + 波纹
+        window.addEventListener('click', (e) => {
+            for (let i = 0; i < 20; i++) {
+                const particle = new Particle(e.x, e.y, true);
+                particles.push(particle);
+            }
+        });
+    })();
+</script>
+</body>
+</html>
