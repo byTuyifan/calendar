@@ -693,8 +693,9 @@
     createApp({
         setup() {
             // 响应式状态
-            const currentYear = ref(2026);
-            const currentMonth = ref(3); 
+            const now = new Date();
+            const currentYear = ref(now.getFullYear());
+            const currentMonth = ref(now.getMonth()); 
             const currentRule = ref('weekParity');
             
             // 节假日数据 
